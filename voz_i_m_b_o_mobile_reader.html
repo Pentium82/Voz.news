@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>VOZ Điểm Báo - Tin nhanh f33</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        voz: {
+                            blue: '#2563eb',
+                            dark: '#0b1120',
+                            card: '#151e32',
+                            border: '#1e293b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Ẩn thanh cuộn ngang cho thanh filter chip */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Định dạng nội dung bài viết nguyên vẹn trong Full Thread View */
+        .reader-content {
+            font-size: var(--reader-font-size, 15px);
+            line-height: 1.7;
+            word-break: break-word;
+        }
+        .reader-content img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 0.75rem;
+            margin: 0.75rem 0;
+            display: block;
+        }
+        body.hide-images .reader-content img,
+        body.hide-images .post-avatar-img {
+            display: none !important;
+        }
+        /* Khung trích dẫn chuẩn XenForo (.bbCodeBlock--quote) */
+        .reader-content blockquote,
+        .reader-content .bbCodeBlock--quote {
+            border-left: 3px solid #3b82f6;
+            margin: 0.85rem 0;
+            background: rgba(59, 130, 246, 0.08);
+            padding: 0.65rem 0.85rem;
+            border-radius: 0 0.65rem 0.65rem 0;
+            font-size: 0.92em;
+        }
+        .reader-content .bbCodeBlock-title {
+            font-weight: 700;
+            color: #3b82f6;
+            margin-bottom: 0.35rem;
+            font-size: 0.88em;
+        }
+        .reader-content a {
+            color: #3b82f6;
+            text-decoration: underline;
+            word-break: break-all;
+        }
+        .reader-content p {
+            margin-bottom: 0.85rem;
+        }
+        .reader-content ul, .reader-content ol {
+            padding-left: 1.25rem;
+            margin-bottom: 0.85rem;
+        }
+        .reader-content ul { list-style-type: disc; }
+        .reader-content ol { list-style-type: decimal; }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-blue-500 selection:text-white">
+
+    <!-- Khung chứa chuẩn Mobile App (max-width: 480px trên Desktop, Full trên Mobile) -->
+    <div id="app-container" class="max-w-[480px] mx-auto min-h-screen bg-white dark:bg-voz-dark shadow-2xl sm:border-x border-slate-200 dark:border-voz-border flex flex-col relative pb-16">
+        
+        <!-- 1. HEADER CỐ ĐỊNH -->
+        <header class="sticky top-0 z-30 bg-white/95 dark:bg-voz-dark/95 backdrop-blur-md border-b border-slate-200 dark:border-voz-border px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white font-bold text-sm shadow-md shadow-blue-500/20">
+                        f33
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-bold text-base tracking-tight leading-none">VOZ Điểm Báo</h1>
+                            <!-- Badge trạng thái kết nối -->
+                            <button id="status-badge" onclick="forceRefresh()" title="Bấm để tải lại dữ liệu" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 transition active:scale-95">
+                                <span id="status-dot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                <span id="status-text">Đang kết nối...</span>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Nguyên văn bài viết & bình luận • Trang <span id="header-page-num">1</span></p>
+                    </div>
+                </div>
+
+                <!-- Các nút thao tác nhanh trên Header -->
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-refresh" onclick="forceRefresh()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition" aria-label="Làm mới">
+                        <i data-lucide="refresh-cw" id="refresh-icon" class="w-4 h-4"></i>
+                    </button>
+                    <button id="btn-theme" onclick="toggleTheme()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-90 transition" aria-label="Đổi giao diện">
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                        <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh tìm kiếm & Bộ lọc (Chỉ hiện ở Tab Bảng tin & Đã lưu) -->
+            <div id="search-filter-bar" class="mt-3 space-y-2.5">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="search-input" placeholder="Tìm tiêu đề, từ khóa (VD: xăng, vàng, AI)..." 
+                        class="w-full pl-9 pr-8 py-2 text-xs bg-slate-100 dark:bg-voz-card border border-transparent focus:border-blue-500 rounded-xl outline-none transition placeholder:text-slate-400">
+                    <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <!-- Chip lọc nhanh -->
+                <div id="filter-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                    <button onclick="setFilter('all')" data-filter="all" class="filter-chip active px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap bg-blue-600 text-white transition">
+                        Tất cả
+                    </button>
+                    <button onclick="setFilter('hot')" data-filter="hot" class="filter-chip px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap bg-slate-100 dark:bg-voz-card text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition">
+                        🔥 Xôm tụ (>50 cmt)
+                    </button>
+                    <button onclick="setFilter('news')" data-filter="news" class="filter-chip px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap bg-slate-100 dark:bg-voz-card text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition">
+                        Tin nóng
+                    </button>
+                    <button onclick="setFilter('tech')" data-filter="tech" class="filter-chip px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap bg-slate-100 dark:bg-voz-card text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition">
+                        Công nghệ / Kinh tế
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 2. NỘI DUNG CHÍNH (MAIN VIEW) -->
+        <main class="flex-1 px-3 py-3">
+            
+            <!-- Banner thông báo chế độ Demo nếu bị Cloudflare chặn -->
+            <div id="demo-banner" class="hidden mb-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-700 dark:text-amber-300 flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2">
+                    <i data-lucide="shield-alert" class="w-4 h-4 shrink-0 mt-0.5 text-amber-500"></i>
+                    <div>
+                        <p class="font-semibold">Đang hiển thị dữ liệu mẫu (Chế độ Offline/Demo)</p>
+                        <p class="opacity-85 mt-0.5 leading-relaxed">VOZ đang bật tường lửa Cloudflare chặn proxy công cộng. Bạn có thể bấm <button onclick="forceRefresh()" class="underline font-semibold">Thử tải lại</button> hoặc cấu hình Worker riêng ở tab <b>Cài đặt</b>.</p>
+                    </div>
+                </div>
+                <button onclick="document.getElementById('demo-banner').classList.add('hidden')" class="p-1 opacity-60 hover:opacity-100">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <!-- Danh sách bài viết (Feed & Bookmarks) -->
+            <div id="feed-view" class="space-y-2.5">
+                <!-- Nội dung được render bằng JS -->
+            </div>
+
+            <!-- Thanh phân trang danh sách Bảng tin -->
+            <div id="feed-pagination" class="hidden mt-4 mb-2 flex items-center justify-between gap-2 bg-slate-50 dark:bg-voz-card border border-slate-200 dark:border-voz-border p-2 rounded-2xl">
+                <button id="btn-prev-feed" onclick="changeFeedPage(-1)" class="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-40 active:scale-95 transition">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    <span>Trang trước</span>
+                </button>
+                <span id="feed-page-indicator" class="text-xs font-bold text-slate-700 dark:text-slate-300">Trang 1</span>
+                <button id="btn-next-feed" onclick="changeFeedPage(1)" class="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-600 text-white active:scale-95 transition">
+                    <span>Trang sau</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Tab Cài đặt & Hướng dẫn -->
+            <div id="settings-view" class="hidden space-y-4 pb-6">
+                <!-- Tùy chỉnh hiển thị đọc bài -->
+                <div class="bg-slate-50 dark:bg-voz-card border border-slate-200 dark:border-voz-border rounded-2xl p-4 space-y-4">
+                    <div class="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-semibold text-sm">
+                        <i data-lucide="type" class="w-4 h-4"></i>
+                        <h2>Tùy chỉnh đọc nguyên văn</h2>
+                    </div>
+
+                    <!-- Cỡ chữ -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-medium">Cỡ chữ nội dung bài & bình luận</span>
+                            <span id="font-size-label" class="text-xs font-bold text-blue-600 dark:text-blue-400">Vừa (15px)</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button onclick="setReaderFontSize('13px', 'Nhỏ (13px)')" data-size="13px" class="font-size-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 transition">Nhỏ</button>
+                            <button onclick="setReaderFontSize('15px', 'Vừa (15px)')" data-size="15px" class="font-size-btn py-2 rounded-xl text-xs font-semibold border border-blue-600 bg-blue-600 text-white transition">Vừa</button>
+                            <button onclick="setReaderFontSize('17px', 'Lớn (17px)')" data-size="17px" class="font-size-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 transition">Lớn</button>
+                            <button onclick="setReaderFontSize('19px', 'Rất lớn (19px)')" data-size="19px" class="font-size-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 transition">Rất lớn</button>
+                        </div>
+                    </div>
+
+                    <!-- Tùy chọn hiển thị ảnh -->
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-800">
+                        <div>
+                            <p class="text-xs font-semibold">Hiển thị hình ảnh trong bài</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Tắt đi để tiết kiệm dung lượng 4G khi đọc</p>
+                        </div>
+                        <button id="toggle-images-btn" onclick="toggleShowImages()" class="w-12 h-6 rounded-full bg-blue-600 p-0.5 transition-colors relative">
+                            <span id="toggle-images-dot" class="block w-5 h-5 rounded-full bg-white shadow transform translate-x-6 transition-transform"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cấu hình Proxy / Nguồn dữ liệu -->
+                <div class="bg-slate-50 dark:bg-voz-card border border-slate-200 dark:border-voz-border rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-semibold text-sm">
+                        <i data-lucide="server" class="w-4 h-4"></i>
+                        <h2>Cấu hình Proxy / Vượt Cloudflare 100%</h2>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                        Mặc định ứng dụng thử lấy tin qua các CORS Proxy công cộng. Nếu VOZ bật chống bot, bạn hãy tạo miễn phí 1 <b>Cloudflare Worker</b> (1 phút) bằng đoạn mã bên dưới và dán URL vào đây:
+                    </p>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">URL Cloudflare Worker / Proxy riêng</label>
+                        <input type="url" id="custom-proxy-input" placeholder="https://voz-proxy.ten-ban.workers.dev/?url=" 
+                            class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:border-blue-500">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="saveProxySettings()" class="flex-1 py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl transition active:scale-95">
+                            Lưu & Tải lại tin
+                        </button>
+                        <button onclick="resetProxySettings()" class="py-2 px-3 bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium rounded-xl transition active:scale-95">
+                            Mặc định
+                        </button>
+                    </div>
+
+                    <!-- Code Cloudflare Worker mẫu -->
+                    <div class="pt-2">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Mã Cloudflare Worker mẫu (Miễn phí):</span>
+                            <button onclick="copyWorkerCode()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-[11px] font-semibold transition">
+                                <i data-lucide="copy" class="w-3 h-3"></i>
+                                <span>Copy Code</span>
+                            </button>
+                        </div>
+                        <pre id="worker-code-snippet" class="p-2.5 rounded-xl bg-slate-900 text-emerald-400 text-[10px] font-mono overflow-x-auto leading-relaxed select-all">export default {
+  async fetch(request) {
+    const { searchParams } = new URL(request.url);
+    const target = searchParams.get('url') || 'https://voz.vn/f/diem-bao.33/';
+    const res = await fetch(target, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
+        'Accept-Language': 'vi-VN,vi;q=0.9'
+      }
+    });
+    const html = await res.text();
+    return new Response(html, {
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Access-Control-Allow-Origin': '*'
+      }
+    });
+  }
+};</pre>
+                    </div>
+                </div>
+
+                <!-- Hướng dẫn cài đặt lên điện thoại (PWA) -->
+                <div class="bg-slate-50 dark:bg-voz-card border border-slate-200 dark:border-voz-border rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold text-sm">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        <h2>Cài đặt như App trên điện thoại</h2>
+                    </div>
+                    <div class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
+                        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+                            <p class="font-semibold text-slate-900 dark:text-white mb-1">🍎 Trên iPhone (Safari):</p>
+                            <ol class="list-decimal list-inside space-y-1 opacity-90">
+                                <li>Mở trang web này bằng trình duyệt <b>Safari</b>.</li>
+                                <li>Bấm vào nút <b>Chia sẻ (Share)</b> ở thanh dưới cùng.</li>
+                                <li>Cuộn xuống chọn <b>Thêm vào MH chính (Add to Home Screen)</b>.</li>
+                            </ol>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+                            <p class="font-semibold text-slate-900 dark:text-white mb-1">🤖 Trên Android (Chrome):</p>
+                            <ol class="list-decimal list-inside space-y-1 opacity-90">
+                                <li>Mở trang web bằng <b>Google Chrome</b>.</li>
+                                <li>Bấm biểu tượng <b>3 chấm (⋮)</b> ở góc trên bên phải.</li>
+                                <li>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quản lý dữ liệu -->
+                <div class="bg-slate-50 dark:bg-voz-card border border-slate-200 dark:border-voz-border rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-xs font-semibold">Xóa dữ liệu đã lưu</h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Xóa toàn bộ bài viết đã đánh dấu</p>
+                    </div>
+                    <button onclick="clearAllBookmarks()" class="px-3 py-1.5 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-500/20 transition">
+                        Xóa tất cả
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- 3. THANH ĐIỀU HƯỚNG DƯỚI CÙNG (BOTTOM NAVIGATION BAR) -->
+        <nav class="fixed bottom-0 left-0 right-0 max-w-[480px] mx-auto z-30 bg-white/95 dark:bg-voz-dark/95 backdrop-blur-md border-t border-slate-200 dark:border-voz-border px-2 py-1.5 flex items-center justify-around">
+            <button onclick="switchTab('feed')" id="nav-feed" class="nav-btn active flex flex-col items-center justify-center py-1 px-4 rounded-xl text-blue-600 dark:text-blue-400 transition">
+                <i data-lucide="newspaper" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold mt-1">Bảng tin</span>
+            </button>
+            <button onclick="switchTab('saved')" id="nav-saved" class="nav-btn relative flex flex-col items-center justify-center py-1 px-4 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition">
+                <div class="relative">
+                    <i data-lucide="bookmark" class="w-5 h-5"></i>
+                    <span id="saved-badge" class="hidden absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-blue-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+                </div>
+                <span class="text-[10px] font-semibold mt-1">Đã lưu</span>
+            </button>
+            <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center py-1 px-4 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span class="text-[10px] font-semibold mt-1">Cài đặt</span>
+            </button>
+        </nav>
+
+        <!-- 4. FULL THREAD READER VIEW (HIỂN THỊ NGUYÊN VẸN OP & TẤT CẢ BÌNH LUẬN THEO TRANG) -->
+        <div id="reader-modal" class="hidden fixed inset-0 z-50 max-w-[480px] mx-auto bg-white dark:bg-voz-dark flex flex-col animate-slide-up">
+            <!-- Header Reader -->
+            <div class="sticky top-0 z-10 bg-white/95 dark:bg-voz-dark/95 backdrop-blur-md border-b border-slate-200 dark:border-voz-border px-3 py-2.5 flex items-center justify-between gap-2">
+                <button onclick="closeReader()" class="p-2 -ml-1 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 text-xs font-semibold">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Quay lại</span>
+                </button>
+                <div id="reader-page-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-voz-card text-slate-600 dark:text-slate-300">
+                    Trang 1
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="reader-bookmark-btn" onclick="toggleCurrentReaderBookmark()" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Lưu toàn bộ bài viết để đọc offline">
+                        <i data-lucide="bookmark" class="w-4 h-4"></i>
+                    </button>
+                    <a id="reader-external-link" href="https://voz.vn/f/diem-bao.33/" target="_blank" rel="noopener noreferrer" 
+                       class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1 transition">
+                        <span>VOZ gốc</span>
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Nội dung chi tiết bài viết & toàn bộ bình luận -->
+            <div id="reader-body" class="flex-1 overflow-y-auto px-3.5 py-4 space-y-4">
+                <!-- Được render bằng JS -->
+            </div>
+
+            <!-- Thanh điều hướng phân trang bình luận ngay trong màn hình đọc -->
+            <div id="reader-pagination" class="hidden bg-white/95 dark:bg-voz-dark/95 backdrop-blur-md border-t border-slate-200 dark:border-voz-border px-3 py-2 flex items-center justify-between gap-2">
+                <button id="btn-prev-thread-page" onclick="changeThreadPage(-1)" class="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-voz-card border border-slate-200 dark:border-slate-700 disabled:opacity-40 active:scale-95 transition">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    <span>Trang trước</span>
+                </button>
+                <span id="thread-page-info" class="text-xs font-bold text-slate-700 dark:text-slate-300">Trang 1 / 1</span>
+                <button id="btn-next-thread-page" onclick="changeThreadPage(1)" class="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white disabled:opacity-40 active:scale-95 transition">
+                    <span>Trang sau</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. TOAST THÔNG BÁO NHANH -->
+        <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg transition-opacity duration-200 whitespace-nowrap">
+            Thông báo
+        </div>
+
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. DỮ LIỆU MẪU NGUYÊN VĂN ĐẦY ĐỦ (FALLBACK KHI CLOUDFLARE CHẶN PROXY)
+        //    Giữ nguyên văn bài viết dài nhiều đoạn, trích dẫn báo chí và nhiều bình luận
+        // =========================================================================
+        const FALLBACK_THREADS = [
+            {
+                id: 'voz-1001',
+                prefix: 'Tin tức',
+                prefixColor: 'red',
+                title: 'Giá vàng miếng SJC và vàng nhẫn đồng loạt lập đỉnh mới sáng nay, người dân xếp hàng từ 5h sáng tại các phố vàng',
+                author: 'Tủ Lạnh',
+                authorTitle: 'Administrator',
+                time: 'Hôm nay lúc 08:45',
+                replies: 342,
+                views: '18.4K',
+                category: 'tech',
+                url: 'https://voz.vn/f/diem-bao.33/',
+                totalPages: 2,
+                pages: {
+                    1: [
+                        {
+                            postNum: '#1',
+                            isOp: true,
+                            user: 'Tủ Lạnh',
+                            userTitle: 'Administrator',
+                            time: 'Hôm nay lúc 08:45',
+                            html: `<p><strong>Theo ghi nhận của phóng viên vào sáng nay, giá vàng miếng SJC và vàng nhẫn tròn trơn 9999 tại nhiều thương hiệu lớn đồng loạt tăng vọt thêm hơn 1,5 triệu đồng mỗi lượng so với phiên chốt chiều qua, chính thức thiết lập vùng đỉnh lịch sử mới.</strong></p>
+                            <p>Ngay từ 5h30 sáng, trên các tuyến phố kinh doanh vàng bạc sầm uất như Trần Nhân Tông (Hà Nội) hay khu vực quanh chợ Bến Thành (TP.HCM), hàng trăm người dân đã có mặt để xếp hàng lấy số thứ tự giao dịch.</p>
+                            <blockquote class="bbCodeBlock bbCodeBlock--quote">
+                                <div class="bbCodeBlock-title">Đại diện một doanh nghiệp vàng lớn chia sẻ:</div>
+                                <div class="bbCodeBlock-content">"Lượng khách đến mua vàng nhẫn ép vỉ tăng đột biến trong 3 ngày gần đây. Do nguồn cung nguyên liệu có hạn, cửa hàng buộc phải giới hạn mỗi khách hàng chỉ được mua tối đa 1 đến 2 chỉ vàng nhẫn trong ngày để đảm bảo phân phối đều."</div>
+                            </blockquote>
+                            <p>Trên thị trường quốc tế, giá vàng giao ngay cũng đang neo ở vùng cao kỷ lục do giới đầu tư gia tăng nhu cầu trú ẩn an toàn trước những biến động về lãi suất và tỷ giá toàn cầu.</p>
+                            <p>Chênh lệch giữa giá mua vào và bán ra hiện được các nhà vàng niêm yết ở mức rộng từ 2,0 đến 2,5 triệu đồng/lượng. Các chuyên gia tài chính khuyến cáo người dân cần thận trọng, tránh tâm lý FOMO (sợ bỏ lỡ) dồn toàn bộ tiền tiết kiệm mua vàng ở vùng đỉnh ngắn hạn.</p>
+                            <p><em>Nguồn: Tổng hợp từ báo chí trong nước sáng nay. Anh em VOZ đang cầm tiền mặt hay cầm vàng vào cho ý kiến nhé!</em></p>`
+                        },
+                        {
+                            postNum: '#2',
+                            isOp: false,
+                            user: 'vozer_nam_dinh',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm nay lúc 08:48',
+                            html: `<p>Lương văn phòng 12 triệu một tháng, trừ tiền trọ, ăn uống, xăng xe xong dư được đúng 2 triệu thì giá vàng 80 hay 100 triệu cũng chỉ để ngắm qua màn hình điện thoại thôi các thím ạ 😂.</p>
+                            <p>Mà lạ cái cứ lúc nào báo chí đồng loạt đăng tin người dân xếp hàng từ 5h sáng đi mua vàng là y như rằng tuần sau giá lại quay đầu điều chỉnh mạnh.</p>`
+                        },
+                        {
+                            postNum: '#3',
+                            isOp: false,
+                            user: 'thich_dua_xe',
+                            userTitle: 'Member',
+                            time: 'Hôm nay lúc 08:52',
+                            html: `<blockquote class="bbCodeBlock bbCodeBlock--quote">
+                                <div class="bbCodeBlock-title">vozer_nam_dinh viết:</div>
+                                <div class="bbCodeBlock-content">Mà lạ cái cứ lúc nào báo chí đồng loạt đăng tin người dân xếp hàng từ 5h sáng đi mua vàng là y như rằng tuần sau giá lại quay đầu điều chỉnh mạnh.</div>
+                            </blockquote>
+                            <p>Chuẩn bài luôn thím ơi. Chênh lệch mua - bán tận 2,5 triệu một lượng thì vừa bước chân ra khỏi cửa hàng là đã lỗ ngay 2,5 triệu rồi. Vàng chỉ phù hợp tích sản dài hạn 3-5 năm bằng tiền nhàn rỗi thôi, chứ lướt sóng tầm này thì chỉ có làm giàu cho nhà vàng.</p>`
+                        },
+                        {
+                            postNum: '#4',
+                            isOp: false,
+                            user: 'it_ngheo_kho',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm nay lúc 09:01',
+                            html: `<p>Từ đầu năm ngoái mình bỏ thói quen nâng cấp điện thoại với build PC linh tinh, cứ có lương là trích ra mua 1 chỉ vàng nhẫn cất tủ. Giờ nhìn lại thấy quyết định sáng suốt nhất cuộc đời, đỡ mất giá hơn ôm tiền mặt nhiều.</p>`
+                        },
+                        {
+                            postNum: '#5',
+                            isOp: false,
+                            user: 'chuyen_gia_kinh_te_f33',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm nay lúc 09:15',
+                            html: `<p>Nhìn rộng ra thì không chỉ vàng mà giá bất động sản nội đô, giá thực phẩm và dịch vụ cũng đang nhích lên từng ngày. Bài toán giữ giá trị đồng tiền cho người lao động làm công ăn lương ngày càng khó khăn hơn.</p>
+                            <p>Anh em nào có nguồn thu ngoại tệ (USD/EUR/JPY) giai đoạn này thì còn đỡ áp lực phần nào.</p>`
+                        }
+                    ],
+                    2: [
+                        {
+                            postNum: '#6',
+                            isOp: false,
+                            user: 'nguoi_qua_duong_hn',
+                            userTitle: 'Member',
+                            time: 'Hôm nay lúc 09:22',
+                            html: `<p>Sáng nay mình vừa đi ngang qua phố Trần Nhân Tông lúc 7h30 đây, công nhận đông thật sự, bảo vệ phải dắt xe xếp hàng dài ra tận vỉa hè. Đa số toàn các cô các bác lớn tuổi mang tiền tiết kiệm đi mua.</p>`
+                        },
+                        {
+                            postNum: '#7',
+                            isOp: false,
+                            user: 'dev_que_mua',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm nay lúc 09:30',
+                            html: `<blockquote class="bbCodeBlock bbCodeBlock--quote">
+                                <div class="bbCodeBlock-title">it_ngheo_kho viết:</div>
+                                <div class="bbCodeBlock-content">Từ đầu năm ngoái mình bỏ thói quen nâng cấp điện thoại với build PC linh tinh, cứ có lương là trích ra mua 1 chỉ vàng nhẫn cất tủ.</div>
+                            </blockquote>
+                            <p>Đồng quan điểm với thím. Hồi xưa cứ thấy card đồ họa mới ra là ngứa tay chốt đơn, sau 2 năm bán lại mất nửa giá. Giờ cứ quy ra chỉ vàng cất két cho yên tâm.</p>`
+                        }
+                    ]
+                }
+            },
+            {
+                id: 'voz-1002',
+                prefix: 'Công nghệ',
+                prefixColor: 'blue',
+                title: 'Các hãng điện thoại lớn đồng loạt tích hợp AI chạy cục bộ (On-device AI) lên smartphone tầm trung, không cần Internet',
+                author: 'TechLover99',
+                authorTitle: 'Senior Member',
+                time: 'Hôm nay lúc 07:30',
+                replies: 128,
+                views: '9.2K',
+                category: 'tech',
+                url: 'https://voz.vn/f/diem-bao.33/',
+                totalPages: 1,
+                pages: {
+                    1: [
+                        {
+                            postNum: '#1',
+                            isOp: true,
+                            user: 'TechLover99',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm nay lúc 07:30',
+                            html: `<p><strong>Thay vì phải gửi toàn bộ dữ liệu lên máy chủ đám mây để xử lý như thế hệ đầu, các dòng vi xử lý di động thế hệ mới đang cho phép chạy trực tiếp các mô hình ngôn ngữ nhỏ (SLM) ngay trên phần cứng của điện thoại.</strong></p>
+                            <p>Theo báo cáo mới nhất từ các hãng bán dẫn di động, nhân xử lý thần kinh (NPU) trên các con chip tầm trung năm nay đã đạt hiệu năng tính toán tương đương chip đầu bảng cách đây 2 năm. Nhờ đó, người dùng có thể sử dụng các tính năng như dịch thuật cuộc gọi thời gian thực, xóa vật thể trong ảnh, tóm tắt tài liệu PDF và lọc tin nhắn rác ngay cả khi bật chế độ máy bay.</p>
+                            <blockquote class="bbCodeBlock bbCodeBlock--quote">
+                                <div class="bbCodeBlock-title">Chuyên gia phân tích thị trường di động nhận định:</div>
+                                <div class="bbCodeBlock-content">"On-device AI giải quyết được hai nút thắt lớn nhất hiện nay: độ trễ phản hồi gần như bằng không và bảo mật dữ liệu cá nhân tuyệt đối vì hình ảnh, giọng nói của người dùng không bao giờ rời khỏi thiết bị."</div>
+                            </blockquote>
+                            <p>Tuy nhiên, để gánh được các mô hình AI chạy ngầm này, dung lượng RAM tiêu chuẩn trên smartphone tầm trung cũng buộc phải nâng từ 8GB lên tối thiểu 12GB hoặc 16GB.</p>`
+                        },
+                        {
+                            postNum: '#2',
+                            isOp: false,
+                            user: 'chim_se_di_nang',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm nay lúc 07:45',
+                            html: `<p>Cái mình cần nhất ở AI trên điện thoại hiện tại chỉ là: tự động nhận diện và chặn cuộc gọi lừa đảo, tự động phân loại tin nhắn rác, và tìm lại ảnh cũ trong thư viện bằng mô tả tiếng Việt tự nhiên. Mấy cái vẽ tranh hay viết thơ màu mè thực sự rất ít khi đụng tới.</p>`
+                        },
+                        {
+                            postNum: '#3',
+                            isOp: false,
+                            user: 'pin_trau_bo',
+                            userTitle: 'Member',
+                            time: 'Hôm nay lúc 08:02',
+                            html: `<p>Chạy AI cục bộ trên NPU thì chắc chắn sẽ ngốn pin và làm ấm máy hơn bình thường rồi. Hy vọng công nghệ pin Silicon-Carbon dung lượng 6000mAh - 7000mAh sớm phổ cập đều cho tất cả các hãng để gánh được đám tính năng này.</p>`
+                        }
+                    ]
+                }
+            },
+            {
+                id: 'voz-1003',
+                prefix: 'Thảo luận',
+                prefixColor: 'emerald',
+                title: 'Đề xuất thí điểm khung giờ làm việc linh hoạt tại các đô thị lớn để giảm ùn tắc giao thông giờ cao điểm',
+                author: 'GiaoThong24h',
+                authorTitle: 'Senior Member',
+                time: 'Hôm qua lúc 21:15',
+                replies: 415,
+                views: '24.1K',
+                category: 'news',
+                url: 'https://voz.vn/f/diem-bao.33/',
+                totalPages: 1,
+                pages: {
+                    1: [
+                        {
+                            postNum: '#1',
+                            isOp: true,
+                            user: 'GiaoThong24h',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm qua lúc 21:15',
+                            html: `<p><strong>Nhằm giải quyết bài toán ùn tắc giao thông cục bộ vào khung giờ 7h30 - 8h30 sáng và 17h00 - 18h30 chiều, cơ quan quản lý giao thông đang nghiên cứu phương án khuyến khích các doanh nghiệp, cơ quan hành chính áp dụng khung giờ làm việc linh hoạt (lệch giờ).</strong></p>
+                            <p>Cụ thể, thay vì tất cả cùng bắt đầu làm việc lúc 8h00 sáng, các khối doanh nghiệp dịch vụ, công nghệ, tài chính có thể chọn khung 9h00 - 18h00 hoặc 9h30 - 18h30. Các trường đại học, cao đẳng được khuyến nghị đẩy lùi tiết học đầu tiên sang sau 8h30 sáng.</p>
+                            <p>Mô hình này từng được áp dụng thành công tại nhiều đô thị lớn ở châu Á như Tokyo, Seoul và Singapore giúp giảm từ 15% đến 20% áp lực lưu lượng xe trên các trục đường hướng tâm.</p>`
+                        },
+                        {
+                            postNum: '#2',
+                            isOp: false,
+                            user: 'nguoi_lai_do',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm qua lúc 21:20',
+                            html: `<p>Làm lệch giờ chỉ hiệu quả với người độc thân thôi các thím ạ. Chứ nhà có con nhỏ học tiểu học, mầm non thì 7h30 trường đã đóng cổng vào lớp rồi, bố mẹ có được công ty cho làm lúc 9h30 thì cũng vẫn phải dậy từ 6h30 đưa con đi học rồi vật vờ ngồi quán cà phê chờ giờ làm.</p>`
+                        },
+                        {
+                            postNum: '#3',
+                            isOp: false,
+                            user: 'coder_ve_dem',
+                            userTitle: 'Member',
+                            time: 'Hôm qua lúc 21:34',
+                            html: `<blockquote class="bbCodeBlock bbCodeBlock--quote">
+                                <div class="bbCodeBlock-title">nguoi_lai_do viết:</div>
+                                <div class="bbCodeBlock-content">Chứ nhà có con nhỏ học tiểu học, mầm non thì 7h30 trường đã đóng cổng vào lớp rồi...</div>
+                            </blockquote>
+                            <p>Ít nhất thì lượng sinh viên đại học với nhân viên văn phòng độc thân chiếm gần nửa lưu lượng xe ngoài đường rồi thím. Nhóm này mà lệch giờ được thì đường cho phụ huynh đưa đón con cũng thoáng ra đáng kể đó.</p>`
+                        },
+                        {
+                            postNum: '#4',
+                            isOp: false,
+                            user: 'ha_noi_pho',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm qua lúc 22:05',
+                            html: `<p>Công ty mình ở Cầu Giấy áp dụng giờ làm linh hoạt (check-in từ 8h00 đến 9h30, đủ 8 tiếng thì về) được 2 năm nay rồi. Phải nói là chất lượng cuộc sống tăng lên rõ rệt, sáng ngủ dậy thong thả ăn sáng rồi mới dắt xe ra đường, không còn cảnh hít khói bụi kẹt cứng ở ngã tư nữa.</p>`
+                        }
+                    ]
+                }
+            },
+            {
+                id: 'voz-1004',
+                prefix: 'Quốc tế',
+                prefixColor: 'purple',
+                title: 'Nhật Bản đối mặt tình trạng thiếu hụt kỹ sư phần mềm trầm trọng, mở rộng cửa đón nhân lực IT châu Á không cần tiếng Nhật đầu vào',
+                author: 'TokyoDrift',
+                authorTitle: 'Senior Member',
+                time: 'Hôm qua lúc 18:10',
+                replies: 267,
+                views: '15.7K',
+                category: 'tech',
+                url: 'https://voz.vn/f/diem-bao.33/',
+                totalPages: 1,
+                pages: {
+                    1: [
+                        {
+                            postNum: '#1',
+                            isOp: true,
+                            user: 'TokyoDrift',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm qua lúc 18:10',
+                            html: `<p><strong>Theo báo cáo cập nhật từ Bộ Kinh tế, Thương mại và Công nghiệp Nhật Bản (METI), quốc gia này có thể thiếu hụt tới 790.000 nhân sự ngành công nghệ thông tin vào năm 2030 do tốc độ già hóa dân số nhanh và quá trình chuyển đổi số diễn ra mạnh mẽ.</strong></p>
+                            <p>Để giải quyết cơn khát nhân lực, nhiều tập đoàn công nghệ lớn tại Tokyo và Osaka đã thay đổi chính sách tuyển dụng: bỏ yêu cầu chứng chỉ tiếng Nhật N2/N3 bắt buộc ở vòng đầu, chấp nhận phỏng vấn và làm việc hoàn toàn bằng tiếng Anh, đồng thời tài trợ khóa học tiếng Nhật sau khi sang làm việc.</p>
+                            <p>Việt Nam hiện đang là đối tác cung cấp nhân lực IT lớn thứ hai cho thị trường Nhật Bản, chỉ sau Ấn Độ.</p>`
+                        },
+                        {
+                            postNum: '#2',
+                            isOp: false,
+                            user: 'brse_tap_su',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm qua lúc 18:25',
+                            html: `<p>Mình đang làm BrSE ở Tokyo đây. Thực tế là các công ty sản phẩm (Product) lớn ở Nhật giờ dùng tiếng Anh khá nhiều, nhưng các công ty gia công (Outsourcing) truyền thống thì vẫn yêu cầu tiếng Nhật giao tiếp tốt để đọc tài liệu đặc tả của khách hàng.</p>
+                            <p>Ngoài ra đồng Yên hiện tại đang ở vùng thấp nên lương khởi điểm 400 - 500 man/năm nếu gửi tiền về Việt Nam sẽ không còn hấp dẫn như giai đoạn 2018-2020 nữa, anh em nên cân nhắc kỹ chi phí sinh hoạt ở Tokyo.</p>`
+                        },
+                        {
+                            postNum: '#3',
+                            isOp: false,
+                            user: 'otaku_chua',
+                            userTitle: 'Member',
+                            time: 'Hôm qua lúc 19:02',
+                            html: `<p>Chân ái nhất bây giờ là làm remote trực tiếp cho công ty Nhật hoặc Singapore nhưng ngồi ở Việt Nam tiêu tiền Việt. Vừa giữ được mức thu nhập tốt, vừa gần gia đình bố mẹ, ăn uống thoải mái.</p>`
+                        }
+                    ]
+                }
+            },
+            {
+                id: 'voz-1005',
+                prefix: 'Báo chí',
+                prefixColor: 'red',
+                title: 'Bắt đầu áp dụng xác thực sinh trắc học cho toàn bộ giao dịch chuyển tiền trực tuyến trên 10 triệu đồng',
+                author: 'Banker_Ngheo',
+                authorTitle: 'Senior Member',
+                time: 'Hôm qua lúc 15:40',
+                replies: 512,
+                views: '31.9K',
+                category: 'news',
+                url: 'https://voz.vn/f/diem-bao.33/',
+                totalPages: 1,
+                pages: {
+                    1: [
+                        {
+                            postNum: '#1',
+                            isOp: true,
+                            user: 'Banker_Ngheo',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm qua lúc 15:40',
+                            html: `<p><strong>Theo quy định của Ngân hàng Nhà nước, mọi giao dịch chuyển tiền trực tuyến có giá trị trên 10 triệu đồng/lần hoặc tổng giá trị giao dịch trong ngày vượt quá 20 triệu đồng đều bắt buộc phải xác thực sinh trắc học khuôn mặt khớp với dữ liệu CCCD gắn chip.</strong></p>
+                            <p>Biện pháp này nhằm ngăn chặn triệt để tình trạng tội phạm mạng sử dụng tài khoản ngân hàng không chính chủ (tài khoản rác) hoặc chiếm quyền điều khiển điện thoại qua mã độc để tẩu tán tài sản của nạn nhân.</p>`
+                        },
+                        {
+                            postNum: '#2',
+                            isOp: false,
+                            user: 'an_toan_la_tren_het',
+                            userTitle: 'Senior Member',
+                            time: 'Hôm qua lúc 15:50',
+                            html: `<p>Rất ủng hộ quy định này. Mấy tháng trước bác hàng xóm nhà mình bị bọn lừa đảo gọi điện giả danh công an hướng dẫn cài app dịch vụ công giả, nó chiếm quyền điện thoại nhưng tới bước chuyển tiền tiết kiệm thì bị kẹt lại ở bước quét khuôn mặt nên giữ lại được toàn bộ tiền.</p>`
+                        }
+                    ]
+                }
+            }
+        ];
+
+        // =========================================================================
+        // 2. TRẠNG THÁI ỨNG DỤNG (STATE MANAGEMENT)
+        // =========================================================================
+        let state = {
+            threads: [],
+            bookmarks: JSON.parse(localStorage.getItem('voz_f33_bookmarks') || '[]'),
+            customProxy: localStorage.getItem('voz_f33_custom_proxy') || '',
+            readerFontSize: localStorage.getItem('voz_f33_font_size') || '15px',
+            readerFontLabel: localStorage.getItem('voz_f33_font_label') || 'Vừa (15px)',
+            showImages: localStorage.getItem('voz_f33_show_images') !== 'false',
+            currentTab: 'feed', // 'feed' | 'saved' | 'settings'
+            currentFilter: 'all', // 'all' | 'hot' | 'news' | 'tech'
+            searchQuery: '',
+            feedPage: 1,
+            isLive: false,
+            isLoading: false,
+            currentReaderThread: null,
+            currentThreadPage: 1,
+            totalThreadPages: 1
+        };
+
+        // =========================================================================
+        // 3. KHỞI TẠO & GIAO DIỆN (THEME, FONT SIZE, IMAGES, NAVIGATION)
+        // =========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            applyReaderPreferences();
+            updateSavedBadge();
+            document.getElementById('custom-proxy-input').value = state.customProxy;
+
+            // Lắng nghe sự kiện tìm kiếm
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('input', (e) => {
+                state.searchQuery = e.target.value.trim().toLowerCase();
+                document.getElementById('clear-search').classList.toggle('hidden', !state.searchQuery);
+                renderFeed();
+            });
+
+            lucide.createIcons();
+            fetchVozThreads(1);
+        });
+
+        function applyReaderPreferences() {
+            // Cỡ chữ
+            document.documentElement.style.setProperty('--reader-font-size', state.readerFontSize);
+            document.getElementById('font-size-label').textContent = state.readerFontLabel;
+            document.querySelectorAll('.font-size-btn').forEach(btn => {
+                if (btn.dataset.size === state.readerFontSize) {
+                    btn.className = 'font-size-btn py-2 rounded-xl text-xs font-semibold border border-blue-600 bg-blue-600 text-white transition';
+                } else {
+                    btn.className = 'font-size-btn py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 transition';
+                }
+            });
+
+            // Hiển thị ảnh
+            document.body.classList.toggle('hide-images', !state.showImages);
+            const toggleBtn = document.getElementById('toggle-images-btn');
+            const toggleDot = document.getElementById('toggle-images-dot');
+            if (state.showImages) {
+                toggleBtn.className = 'w-12 h-6 rounded-full bg-blue-600 p-0.5 transition-colors relative';
+                toggleDot.className = 'block w-5 h-5 rounded-full bg-white shadow transform translate-x-6 transition-transform';
+            } else {
+                toggleBtn.className = 'w-12 h-6 rounded-full bg-slate-300 dark:bg-slate-700 p-0.5 transition-colors relative';
+                toggleDot.className = 'block w-5 h-5 rounded-full bg-white shadow transform translate-x-0 transition-transform';
+            }
+        }
+
+        function setReaderFontSize(size, label) {
+            state.readerFontSize = size;
+            state.readerFontLabel = label;
+            localStorage.setItem('voz_f33_font_size', size);
+            localStorage.setItem('voz_f33_font_label', label);
+            applyReaderPreferences();
+            showToast(`Đã đổi cỡ chữ: ${label}`);
+        }
+
+        function toggleShowImages() {
+            state.showImages = !state.showImages;
+            localStorage.setItem('voz_f33_show_images', String(state.showImages));
+            applyReaderPreferences();
+            showToast(state.showImages ? 'Đã bật hiển thị ảnh' : 'Đã tắt ảnh để tiết kiệm 4G');
+        }
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('voz_f33_theme');
+            if (savedTheme === 'light') {
+                document.documentElement.classList.remove('dark');
+            } else {
+                document.documentElement.classList.add('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('voz_f33_theme', isDark ? 'dark' : 'light');
+            showToast(isDark ? 'Đã bật giao diện tối' : 'Đã bật giao diện sáng');
+        }
+
+        function switchTab(tab) {
+            state.currentTab = tab;
+            
+            // Cập nhật trạng thái nút điều hướng dưới cùng
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-blue-600', 'dark:text-blue-400', 'active');
+                btn.classList.add('text-slate-500', 'dark:text-slate-400');
+            });
+            const activeBtn = document.getElementById(`nav-${tab}`);
+            activeBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
+            activeBtn.classList.add('text-blue-600', 'dark:text-blue-400', 'active');
+
+            // Ẩn/hiện các khu vực tương ứng
+            const feedView = document.getElementById('feed-view');
+            const feedPagination = document.getElementById('feed-pagination');
+            const settingsView = document.getElementById('settings-view');
+            const searchBar = document.getElementById('search-filter-bar');
+
+            if (tab === 'settings') {
+                feedView.classList.add('hidden');
+                feedPagination.classList.add('hidden');
+                searchBar.classList.add('hidden');
+                settingsView.classList.remove('hidden');
+            } else {
+                settingsView.classList.add('hidden');
+                feedView.classList.remove('hidden');
+                searchBar.classList.remove('hidden');
+                renderFeed();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setFilter(filter) {
+            state.currentFilter = filter;
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                if (chip.dataset.filter === filter) {
+                    chip.className = 'filter-chip active px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap bg-blue-600 text-white transition';
+                } else {
+                    chip.className = 'filter-chip px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap bg-slate-100 dark:bg-voz-card text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 transition';
+                }
+            });
+            renderFeed();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            input.value = '';
+            state.searchQuery = '';
+            document.getElementById('clear-search').classList.add('hidden');
+            renderFeed();
+        }
+
+        // =========================================================================
+        // 4. LẤY DỮ LIỆU TỪ VOZ (CORS PROXIES + XENFORO 2 PARSER + PHÂN TRANG)
+        // =========================================================================
+        function buildProxyUrls(targetUrl) {
+            const encodedUrl = encodeURIComponent(targetUrl);
+            const list = [];
+
+            if (state.customProxy) {
+                const base = state.customProxy.trim();
+                list.push(base.includes('?') ? `${base}${encodedUrl}` : `${base}${targetUrl}`);
+            }
+
+            // Các CORS Proxy công cộng phổ biến
+            list.push(
+                `https://api.allorigins.win/get?url=${encodedUrl}`,
+                `https://corsproxy.io/?${encodedUrl}`,
+                `https://api.codetabs.com/v1/proxy?quest=${encodedUrl}`
+            );
+            return list;
+        }
+
+        async function fetchHtmlViaProxies(targetUrl, checkMarker) {
+            const proxies = buildProxyUrls(targetUrl);
+            for (const proxyUrl of proxies) {
+                try {
+                    const res = await fetchWithTimeout(proxyUrl, 6500);
+                    if (!res.ok) continue;
+
+                    let htmlText = '';
+                    if (proxyUrl.includes('allorigins.win')) {
+                        const data = await res.json();
+                        htmlText = data.contents || '';
+                    } else {
+                        htmlText = await res.text();
+                    }
+
+                    // Kiểm tra nếu bị Cloudflare chặn (Challenge page)
+                    if (!htmlText || htmlText.includes('cf-browser-verification') || htmlText.includes('Just a moment...')) {
+                        continue;
+                    }
+                    if (checkMarker && !htmlText.includes(checkMarker)) {
+                        continue;
+                    }
+                    return htmlText;
+                } catch (error) {
+                    console.warn('Proxy failed:', proxyUrl);
+                }
+            }
+            return null;
+        }
+
+        async function fetchWithTimeout(url, timeout = 6500) {
+            const controller = new AbortController();
+            const id = setTimeout(() => controller.abort(), timeout);
+            try {
+                const response = await fetch(url, { signal: controller.signal });
+                clearTimeout(id);
+                return response;
+            } catch (err) {
+                clearTimeout(id);
+                throw err;
+            }
+        }
+
+        async function fetchVozThreads(page = 1) {
+            if (state.isLoading) return;
+            state.isLoading = true;
+            state.feedPage = page;
+            document.getElementById('header-page-num').textContent = page;
+            setLoadingUI(true);
+
+            const targetUrl = page > 1 
+                ? `https://voz.vn/f/diem-bao.33/page-${page}` 
+                : 'https://voz.vn/f/diem-bao.33/';
+
+            const htmlText = await fetchHtmlViaProxies(targetUrl, 'structItem--thread');
+            let fetchedThreads = null;
+            if (htmlText) {
+                fetchedThreads = parseXenForoThreads(htmlText);
+            }
+
+            state.isLoading = false;
+            setLoadingUI(false);
+
+            if (fetchedThreads && fetchedThreads.length > 0) {
+                state.threads = fetchedThreads;
+                state.isLive = true;
+                updateConnectionBadge(true);
+                document.getElementById('demo-banner').classList.add('hidden');
+                showToast(`Đã tải trang ${page} (${fetchedThreads.length} bài viết)`);
+            } else {
+                // Kích hoạt Fallback thông minh nếu bị Cloudflare chặn
+                state.threads = FALLBACK_THREADS;
+                state.isLive = false;
+                state.feedPage = 1;
+                document.getElementById('header-page-num').textContent = '1';
+                updateConnectionBadge(false);
+                document.getElementById('demo-banner').classList.remove('hidden');
+            }
+
+            renderFeed();
+        }
+
+        function changeFeedPage(delta) {
+            const nextPage = state.feedPage + delta;
+            if (nextPage < 1) return;
+            if (!state.isLive) {
+                showToast('Đang ở chế độ Demo (1 trang dữ liệu mẫu)');
+                return;
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            fetchVozThreads(nextPage);
+        }
+
+        function parseXenForoThreads(htmlString) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(htmlString, 'text/html');
+            const items = doc.querySelectorAll('.structItem--thread');
+            const results = [];
+
+            items.forEach((item, index) => {
+                const titleContainer = item.querySelector('.structItem-title');
+                if (!titleContainer) return;
+
+                const links = titleContainer.querySelectorAll('a');
+                let titleLink = null;
+                let prefixText = '';
+
+                links.forEach(a => {
+                    if (a.classList.contains('labelLink') || a.querySelector('.label')) {
+                        prefixText = a.textContent.trim();
+                    } else if (!titleLink && a.textContent.trim().length > 5) {
+                        titleLink = a;
+                    }
+                });
+
+                if (!titleLink) return;
+
+                let rawHref = titleLink.getAttribute('href') || '';
+                // Chuẩn hóa link gốc thread (bỏ /unread nếu có để luôn mở từ trang 1)
+                rawHref = rawHref.replace(/\/unread\/?$/, '/');
+                const fullUrl = rawHref.startsWith('http') ? rawHref : `https://voz.vn${rawHref}`;
+                const threadId = item.getAttribute('data-thread-id') || `voz-live-${index}-${Date.now()}`;
+
+                const authorEl = item.querySelector('.structItem-parts .username');
+                const timeEl = item.querySelector('.structItem-startDate time');
+                const metaPairs = item.querySelectorAll('.structItem-cell--meta dd');
+
+                const repliesText = metaPairs[0] ? metaPairs[0].textContent.trim() : '0';
+                const viewsText = metaPairs[1] ? metaPairs[1].textContent.trim() : '0';
+                const repliesNum = parseInt(repliesText.replace(/\D/g, '')) || 0;
+
+                results.push({
+                    id: threadId,
+                    prefix: prefixText || (repliesNum > 100 ? 'Thảo luận' : ''),
+                    prefixColor: prefixText.toLowerCase().includes('nóng') || prefixText.toLowerCase().includes('báo') ? 'red' : 'blue',
+                    title: titleLink.textContent.trim(),
+                    author: authorEl ? authorEl.textContent.trim() : 'Vozer',
+                    time: timeEl ? timeEl.textContent.trim() : 'Vừa xong',
+                    replies: repliesNum,
+                    views: viewsText,
+                    category: repliesNum > 50 ? 'news' : 'tech',
+                    url: fullUrl,
+                    isLiveThread: true
+                });
+            });
+
+            return results;
+        }
+
+        function forceRefresh() {
+            const icon = document.getElementById('refresh-icon');
+            icon.classList.add('animate-spin');
+            fetchVozThreads(state.feedPage).finally(() => {
+                setTimeout(() => icon.classList.remove('animate-spin'), 400);
+            });
+        }
+
+        function updateConnectionBadge(isLive) {
+            const badge = document.getElementById('status-badge');
+            const dot = document.getElementById('status-dot');
+            const text = document.getElementById('status-text');
+
+            if (isLive) {
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition active:scale-95';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+                text.textContent = 'Live VOZ';
+            } else {
+                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 transition active:scale-95';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+                text.textContent = 'Chế độ Demo';
+            }
+        }
+
+        function setLoadingUI(loading) {
+            if (!loading) return;
+            const feedView = document.getElementById('feed-view');
+            let skeletons = '';
+            for (let i = 0; i < 6; i++) {
+                skeletons += `
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-voz-card border border-slate-200/70 dark:border-voz-border animate-pulse space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <div class="h-4 w-14 bg-slate-200 dark:bg-slate-800 rounded-md"></div>
+                        <div class="h-3 w-20 bg-slate-200 dark:bg-slate-800 rounded"></div>
+                    </div>
+                    <div class="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded"></div>
+                    <div class="h-4 w-3/4 bg-slate-200 dark:bg-slate-800 rounded"></div>
+                    <div class="flex justify-between pt-1">
+                        <div class="h-3 w-24 bg-slate-200 dark:bg-slate-800 rounded"></div>
+                        <div class="h-3 w-16 bg-slate-200 dark:bg-slate-800 rounded"></div>
+                    </div>
+                </div>`;
+            }
+            feedView.innerHTML = skeletons;
+        }
+
+        // =========================================================================
+        // 5. HIỂN THỊ DANH SÁCH BÀI VIẾT (RENDER FEED)
+        // =========================================================================
+        function getPrefixBadgeStyle(color) {
+            const map = {
+                red: 'bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/20',
+                blue: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20',
+                emerald: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+                amber: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20',
+                purple: 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/20'
+            };
+            return map[color] || map.blue;
+        }
+
+        function renderFeed() {
+            const feedView = document.getElementById('feed-view');
+            const feedPagination = document.getElementById('feed-pagination');
+            let sourceList = state.currentTab === 'saved' ? state.bookmarks : state.threads;
+
+            // Lọc theo chip
+            if (state.currentFilter === 'hot') {
+                sourceList = sourceList.filter(t => t.replies >= 50);
+            } else if (state.currentFilter === 'news') {
+                sourceList = sourceList.filter(t => t.category === 'news' || t.prefix.toLowerCase().includes('nóng') || t.prefix.toLowerCase().includes('tin'));
+            } else if (state.currentFilter === 'tech') {
+                sourceList = sourceList.filter(t => t.category === 'tech');
+            }
+
+            // Lọc theo từ khóa tìm kiếm
+            if (state.searchQuery) {
+                sourceList = sourceList.filter(t => 
+                    t.title.toLowerCase().includes(state.searchQuery) ||
+                    t.author.toLowerCase().includes(state.searchQuery) ||
+                    (t.prefix && t.prefix.toLowerCase().includes(state.searchQuery))
+                );
+            }
+
+            if (sourceList.length === 0) {
+                feedPagination.classList.add('hidden');
+                feedView.innerHTML = `
+                <div class="py-16 text-center px-4">
+                    <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-voz-card mx-auto flex items-center justify-center text-slate-400 mb-3">
+                        <i data-lucide="${state.currentTab === 'saved' ? 'bookmark' : 'inbox'}" class="w-6 h-6"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                        ${state.currentTab === 'saved' ? 'Chưa có bài viết nào được lưu' : 'Không tìm thấy bài viết phù hợp'}
+                    </p>
+                    <p class="text-xs text-slate-500 mt-1">
+                        ${state.currentTab === 'saved' ? 'Bấm biểu tượng đánh dấu trên thẻ bài viết để lưu đọc offline.' : 'Thử thay đổi từ khóa hoặc chọn bộ lọc khác.'}
+                    </p>
+                </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            feedView.innerHTML = sourceList.map(thread => {
+                const isSaved = state.bookmarks.some(b => b.id === thread.id);
+                const prefixHtml = thread.prefix 
+                    ? `<span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold border ${getPrefixBadgeStyle(thread.prefixColor)} mr-1.5 align-middle">${escapeHtml(thread.prefix)}</span>` 
+                    : '';
+
+                return `
+                <article onclick="openReader('${thread.id}')" class="group p-3.5 rounded-2xl bg-white dark:bg-voz-card border border-slate-200/80 dark:border-voz-border hover:border-blue-500/50 active:scale-[0.99] transition cursor-pointer shadow-sm">
+                    <div class="flex items-start justify-between gap-2.5">
+                        <h2 class="text-[14px] font-semibold leading-snug text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">
+                            ${prefixHtml}<span>${escapeHtml(thread.title)}</span>
+                        </h2>
+                        <button onclick="event.stopPropagation(); toggleBookmark('${thread.id}')" 
+                            class="p-1.5 -mr-1 -mt-1 rounded-xl shrink-0 ${isSaved ? 'text-blue-600 dark:text-blue-400 bg-blue-500/10' : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'} transition"
+                            aria-label="Lưu bài">
+                            <i data-lucide="bookmark" class="w-4 h-4 ${isSaved ? 'fill-current' : ''}"></i>
+                        </button>
+                    </div>
+
+                    <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <div class="flex items-center gap-1.5 truncate">
+                            <span class="font-medium text-slate-700 dark:text-slate-300 truncate max-w-[110px]">${escapeHtml(thread.author)}</span>
+                            <span>•</span>
+                            <span class="whitespace-nowrap">${escapeHtml(thread.time)}</span>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="inline-flex items-center gap-1 font-medium ${thread.replies >= 100 ? 'text-amber-600 dark:text-amber-400' : ''}">
+                                <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                                ${thread.replies}
+                            </span>
+                            <span class="inline-flex items-center gap-1">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                ${escapeHtml(thread.views)}
+                            </span>
+                        </div>
+                    </div>
+                </article>`;
+            }).join('');
+
+            // Hiển thị phân trang ở Tab Bảng tin
+            if (state.currentTab === 'feed') {
+                feedPagination.classList.remove('hidden');
+                document.getElementById('feed-page-indicator').textContent = `Trang ${state.feedPage}`;
+                document.getElementById('btn-prev-feed').disabled = state.feedPage <= 1;
+            } else {
+                feedPagination.classList.add('hidden');
+            }
+
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 6. FULL THREAD VIEW: GIỮ NGUYÊN VẸN 100% BÀI GỐC (OP) & TẤT CẢ BÌNH LUẬN
+        // =========================================================================
+        async function openReader(threadId) {
+            const thread = state.threads.find(t => t.id === threadId) || state.bookmarks.find(t => t.id === threadId);
+            if (!thread) return;
+
+            state.currentReaderThread = thread;
+            state.currentThreadPage = 1;
+            state.totalThreadPages = thread.totalPages || 1;
+
+            const modal = document.getElementById('reader-modal');
+            const extLink = document.getElementById('reader-external-link');
+
+            extLink.href = thread.url || 'https://voz.vn/f/diem-bao.33/';
+            updateReaderBookmarkIcon();
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            await loadThreadPage(1);
+        }
+
+        async function loadThreadPage(pageNum) {
+            const thread = state.currentReaderThread;
+            if (!thread) return;
+
+            state.currentThreadPage = pageNum;
+            const body = document.getElementById('reader-body');
+            const paginationBar = document.getElementById('reader-pagination');
+            const pageBadge = document.getElementById('reader-page-badge');
+
+            pageBadge.textContent = `Trang ${pageNum}`;
+            body.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // 1. Nếu bài đã được lưu offline đầy đủ các trang trong Bookmark -> mở ngay
+            if (thread.savedPages && thread.savedPages[pageNum]) {
+                state.totalThreadPages = thread.totalPages || Object.keys(thread.savedPages).length;
+                renderFullThreadPosts(thread, thread.savedPages[pageNum], pageNum, state.totalThreadPages);
+                return;
+            }
+
+            // 2. Nếu là bài dữ liệu mẫu Fallback -> hiển thị nguyên văn toàn bộ posts của trang đó
+            if (!thread.isLiveThread && thread.pages) {
+                const posts = thread.pages[pageNum] || thread.pages[1] || [];
+                state.totalThreadPages = thread.totalPages || 1;
+                renderFullThreadPosts(thread, posts, pageNum, state.totalThreadPages);
+                return;
+            }
+
+            // 3. Nếu là bài Live từ VOZ -> tải toàn bộ trang chi tiết (.message--post)
+            paginationBar.classList.add('hidden');
+            body.innerHTML = `
+                <div class="space-y-3">
+                    <h1 class="text-lg font-bold leading-snug">${escapeHtml(thread.title)}</h1>
+                    <div class="flex items-center gap-2 text-xs text-slate-500 pb-3 border-b border-slate-200 dark:border-voz-border">
+                        <span class="font-semibold text-blue-600 dark:text-blue-400">${escapeHtml(thread.author)}</span>
+                        <span>•</span>
+                        <span>Trang ${pageNum}</span>
+                    </div>
+                    <div class="py-12 text-center space-y-2.5">
+                        <i data-lucide="loader-2" class="w-7 h-7 animate-spin mx-auto text-blue-500"></i>
+                        <p class="text-xs font-medium text-slate-600 dark:text-slate-300">Đang tải nguyên văn bài viết & bình luận trang ${pageNum}...</p>
+                    </div>
+                </div>`;
+            lucide.createIcons();
+
+            const liveResult = await fetchFullThreadPage(thread.url, pageNum);
+            if (liveResult && liveResult.posts.length > 0) {
+                state.totalThreadPages = liveResult.totalPages;
+                thread.totalPages = liveResult.totalPages;
+                if (!thread.savedPages) thread.savedPages = {};
+                thread.savedPages[pageNum] = liveResult.posts;
+
+                // Nếu bài đang nằm trong bookmark thì cập nhật luôn dữ liệu offline
+                const bmIdx = state.bookmarks.findIndex(b => b.id === thread.id);
+                if (bmIdx > -1) {
+                    state.bookmarks[bmIdx] = { ...thread };
+                    localStorage.setItem('voz_f33_bookmarks', JSON.stringify(state.bookmarks));
+                }
+
+                renderFullThreadPosts(thread, liveResult.posts, pageNum, liveResult.totalPages);
+            } else {
+                body.innerHTML = `
+                <div class="space-y-4">
+                    <h1 class="text-lg font-bold leading-snug">${escapeHtml(thread.title)}</h1>
+                    <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs space-y-2">
+                        <p class="font-semibold text-amber-600 dark:text-amber-400">Không thể tải nội dung chi tiết qua Proxy công cộng</p>
+                        <p class="text-slate-600 dark:text-slate-300 leading-relaxed">VOZ yêu cầu xác thực trình duyệt cho trang chi tiết chủ đề này. Bạn có thể cấu hình Cloudflare Worker riêng trong tab <b>Cài đặt</b> hoặc bấm nút bên dưới để đọc trực tiếp trên VOZ.</p>
+                        <a href="${thread.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 mt-2 px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold">
+                            <span>Mở trực tiếp trên VOZ.vn</span>
+                            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                </div>`;
+                lucide.createIcons();
+            }
+        }
+
+        async function fetchFullThreadPage(baseThreadUrl, pageNum) {
+            const cleanBase = baseThreadUrl.replace(/\/page-\d+\/?$/, '/').replace(/\/$/, '');
+            const pageUrl = pageNum > 1 ? `${cleanBase}/page-${pageNum}` : `${cleanBase}/`;
+
+            const html = await fetchHtmlViaProxies(pageUrl, 'message--post');
+            if (!html) return null;
+
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const postElements = doc.querySelectorAll('.message--post');
+            if (!postElements.length) return null;
+
+            // Xác định tổng số trang của thread từ thanh phân trang XenForo
+            let totalPages = pageNum;
+            const pageNavItems = doc.querySelectorAll('.pageNav-main .pageNav-page a');
+            pageNavItems.forEach(a => {
+                const num = parseInt(a.textContent.trim());
+                if (!isNaN(num) && num > totalPages) {
+                    totalPages = num;
+                }
+            });
+
+            const posts = [];
+            postElements.forEach((postEl, idx) => {
+                const user = postEl.querySelector('.message-name')?.textContent.trim() || 'Vozer';
+                const userTitle = postEl.querySelector('.message-userTitle')?.textContent.trim() || 'Member';
+                const avatarImg = postEl.querySelector('.message-avatar img')?.getAttribute('src') || '';
+                const time = postEl.querySelector('.message-attribution-main time')?.textContent.trim() || '';
+
+                // Lấy số thứ tự bài (#1, #2, #3...)
+                let postNum = '';
+                const oppLinks = postEl.querySelectorAll('.message-attribution-opposite a');
+                oppLinks.forEach(a => {
+                    const txt = a.textContent.trim();
+                    if (txt.startsWith('#')) postNum = txt;
+                });
+                if (!postNum) {
+                    postNum = `#${(pageNum - 1) * 20 + idx + 1}`;
+                }
+
+                const bodyWrapper = postEl.querySelector('.message-body .bbWrapper');
+                const fullHtml = bodyWrapper ? sanitizeHtml(bodyWrapper.innerHTML) : '<p><em>(Bài viết không có nội dung văn bản)</em></p>';
+
+                posts.push({
+                    postNum,
+                    isOp: postNum === '#1',
+                    user,
+                    userTitle,
+                    avatarUrl: avatarImg.startsWith('/') ? `https://voz.vn${avatarImg}` : avatarImg,
+                    time,
+                    html: fullHtml
+                });
+            });
+
+            return { posts, totalPages };
+        }
+
+        function getAvatarColor(name) {
+            const colors = [
+                'from-blue-500 to-indigo-600',
+                'from-emerald-500 to-teal-600',
+                'from-amber-500 to-orange-600',
+                'from-purple-500 to-pink-600',
+                'from-cyan-500 to-blue-600',
+                'from-rose-500 to-red-600'
+            ];
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) {
+                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return colors[Math.abs(hash) % colors.length];
+        }
+
+        function renderFullThreadPosts(thread, posts, currentPage, totalPages) {
+            const body = document.getElementById('reader-body');
+            const paginationBar = document.getElementById('reader-pagination');
+            const pageBadge = document.getElementById('reader-page-badge');
+
+            pageBadge.textContent = `Trang ${currentPage}/${totalPages}`;
+
+            const postsHtml = posts.map(post => {
+                const initial = (post.user || 'V').charAt(0).toUpperCase();
+                const avatarGradient = getAvatarColor(post.user || 'Vozer');
+                const avatarHtml = post.avatarUrl 
+                    ? `<img src="${escapeHtml(post.avatarUrl)}" alt="${escapeHtml(post.user)}" onerror="this.style.display='none'" class="post-avatar-img w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200 dark:border-slate-700">`
+                    : `<div class="w-9 h-9 rounded-full bg-gradient-to-br ${avatarGradient} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">${escapeHtml(initial)}</div>`;
+
+                const cardBorderClass = post.isOp 
+                    ? 'bg-white dark:bg-voz-card border-blue-500/40 shadow-md' 
+                    : 'bg-slate-50/80 dark:bg-voz-card/75 border-slate-200/80 dark:border-voz-border';
+
+                return `
+                <section class="p-3.5 rounded-2xl border ${cardBorderClass} space-y-3">
+                    <!-- Thông tin người đăng bài -->
+                    <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70 dark:border-slate-800">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            ${avatarHtml}
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(post.user)}</span>
+                                    ${post.isOp ? '<span class="px-1.5 py-0.2 rounded bg-blue-600 text-white text-[9px] font-bold uppercase">Thớt</span>' : ''}
+                                </div>
+                                <div class="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                    <span class="truncate">${escapeHtml(post.userTitle || 'Member')}</span>
+                                    <span>•</span>
+                                    <span class="whitespace-nowrap">${escapeHtml(post.time)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${post.isOp ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400' : 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400'} shrink-0">
+                            ${escapeHtml(post.postNum)}
+                        </span>
+                    </div>
+
+                    <!-- Toàn bộ nội dung nguyên văn của bài viết / bình luận -->
+                    <div class="reader-content text-slate-800 dark:text-slate-200">
+                        ${post.html}
+                    </div>
+                </section>`;
+            }).join('');
+
+            body.innerHTML = `
+                <div class="space-y-3 pb-6">
+                    <!-- Tiêu đề chủ đề ở đầu trang -->
+                    <div class="px-1">
+                        ${thread.prefix ? `<span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-semibold border ${getPrefixBadgeStyle(thread.prefixColor)} mb-1.5">${escapeHtml(thread.prefix)}</span>` : ''}
+                        <h1 class="text-[17px] font-bold leading-snug text-slate-900 dark:text-white">${escapeHtml(thread.title)}</h1>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                            Hiển thị nguyên vẹn ${posts.length} bài viết trên trang ${currentPage} • Tổng ${thread.replies} bình luận
+                        </p>
+                    </div>
+
+                    <!-- Danh sách toàn bộ bài viết (OP + Comments) -->
+                    <div class="space-y-3">
+                        ${postsHtml}
+                    </div>
+                </div>`;
+
+            // Cập nhật thanh điều hướng phân trang bình luận
+            paginationBar.classList.remove('hidden');
+            document.getElementById('thread-page-info').textContent = `Trang ${currentPage} / ${totalPages}`;
+            document.getElementById('btn-prev-thread-page').disabled = currentPage <= 1;
+            document.getElementById('btn-next-thread-page').disabled = currentPage >= totalPages;
+
+            lucide.createIcons();
+        }
+
+        function changeThreadPage(delta) {
+            const targetPage = state.currentThreadPage + delta;
+            if (targetPage < 1 || targetPage > state.totalThreadPages) return;
+            loadThreadPage(targetPage);
+        }
+
+        function closeReader() {
+            document.getElementById('reader-modal').classList.add('hidden');
+            document.getElementById('reader-pagination').classList.add('hidden');
+            document.body.style.overflow = '';
+            state.currentReaderThread = null;
+        }
+
+        // =========================================================================
+        // 7. QUẢN LÝ BOOKMARK OFFLINE & CÀI ĐẶT
+        // =========================================================================
+        function toggleBookmark(threadId) {
+            const idx = state.bookmarks.findIndex(b => b.id === threadId);
+            if (idx > -1) {
+                state.bookmarks.splice(idx, 1);
+                showToast('Đã bỏ lưu bài viết');
+            } else {
+                const thread = (state.currentReaderThread && state.currentReaderThread.id === threadId)
+                    ? state.currentReaderThread
+                    : state.threads.find(t => t.id === threadId);
+                if (thread) {
+                    // Lưu bản sao trọn vẹn dữ liệu hiện có (bao gồm các trang đã tải) vào localStorage
+                    state.bookmarks.unshift(JSON.parse(JSON.stringify(thread)));
+                    showToast('Đã lưu nguyên văn bài viết để đọc offline');
+                }
+            }
+            localStorage.setItem('voz_f33_bookmarks', JSON.stringify(state.bookmarks));
+            updateSavedBadge();
+            renderFeed();
+            updateReaderBookmarkIcon();
+        }
+
+        function toggleCurrentReaderBookmark() {
+            if (state.currentReaderThread) {
+                toggleBookmark(state.currentReaderThread.id);
+            }
+        }
+
+        function updateReaderBookmarkIcon() {
+            if (!state.currentReaderThread) return;
+            const btn = document.getElementById('reader-bookmark-btn');
+            const isSaved = state.bookmarks.some(b => b.id === state.currentReaderThread.id);
+            btn.className = isSaved 
+                ? 'p-2 rounded-xl text-blue-600 dark:text-blue-400 bg-blue-500/10 transition' 
+                : 'p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+        }
+
+        function updateSavedBadge() {
+            const badge = document.getElementById('saved-badge');
+            const count = state.bookmarks.length;
+            if (count > 0) {
+                badge.textContent = count > 99 ? '99+' : count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function clearAllBookmarks() {
+            if (state.bookmarks.length === 0) {
+                showToast('Danh sách lưu đang trống');
+                return;
+            }
+            state.bookmarks = [];
+            localStorage.setItem('voz_f33_bookmarks', '[]');
+            updateSavedBadge();
+            showToast('Đã xóa toàn bộ bài viết đã lưu');
+        }
+
+        function saveProxySettings() {
+            const val = document.getElementById('custom-proxy-input').value.trim();
+            state.customProxy = val;
+            localStorage.setItem('voz_f33_custom_proxy', val);
+            showToast('Đã lưu cấu hình Proxy');
+            switchTab('feed');
+            forceRefresh();
+        }
+
+        function resetProxySettings() {
+            document.getElementById('custom-proxy-input').value = '';
+            state.customProxy = '';
+            localStorage.removeItem('voz_f33_custom_proxy');
+            showToast('Đã khôi phục Proxy mặc định');
+        }
+
+        function copyWorkerCode() {
+            const codeEl = document.getElementById('worker-code-snippet');
+            const textArea = document.createElement('textarea');
+            textArea.value = codeEl.textContent;
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Đã sao chép mã Cloudflare Worker!');
+            } catch (err) {
+                showToast('Không thể sao chép tự động, hãy bôi đen và copy thủ công');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // =========================================================================
+        // 8. TIỆN ÍCH BẢO MẬT & THÔNG BÁO
+        // =========================================================================
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function sanitizeHtml(rawHtml) {
+            const temp = document.createElement('div');
+            temp.innerHTML = rawHtml;
+            // Xóa script hoặc form độc hại nhưng giữ nguyên định dạng văn bản, bảng, trích dẫn, ảnh
+            temp.querySelectorAll('script, style, form').forEach(el => el.remove());
+            // Giữ lại blockquote và khung trích dẫn XenForo
+            temp.querySelectorAll('.bbCodeBlock--quote').forEach(quote => {
+                quote.querySelectorAll('.bbCodeBlock-expandLink').forEach(btn => btn.remove());
+            });
+            // Sửa đường dẫn ảnh tương đối và lazy-load của XenForo
+            temp.querySelectorAll('img').forEach(img => {
+                const src = img.getAttribute('data-src') || img.getAttribute('src') || '';
+                if (src.startsWith('/')) {
+                    img.src = `https://voz.vn${src}`;
+                } else if (src) {
+                    img.src = src;
+                }
+                img.loading = 'lazy';
+                img.onerror = function() { this.style.display = 'none'; };
+            });
+            // Đảm bảo link mở tab mới an toàn
+            temp.querySelectorAll('a').forEach(a => {
+                const href = a.getAttribute('href') || '';
+                if (href.startsWith('/')) {
+                    a.href = `https://voz.vn${href}`;
+                }
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+            });
+            return temp.innerHTML;
+        }
+
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2400);
+        }
+    </script>
+</body>
+</html>
